@@ -1,0 +1,16 @@
+{
+  "name": "ppm-tracking-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PPM shop-floor production item tracking (ISBA 3720 MVP)",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
