@@ -46,25 +46,31 @@ function badge(status) {
 }
 
 // ---- Messages ----------------------------------------------------------------------
+// Both message regions stay in the page at all times (empty = invisible), so screen
+// readers reliably announce new text placed in them (WCAG 4.1.3 Status Messages).
 function showSuccess(text) {
-  $('error-msg').hidden = true;
-  const box = $('status-msg');
-  box.replaceChildren(el('strong', { text: 'Saved. ' }), text);
-  box.hidden = false;
+  $('error-msg').replaceChildren();
+  $('status-msg').replaceChildren(el('strong', { text: 'Saved. ' }), text);
 }
 function showError(text) {
-  $('status-msg').hidden = true;
-  const box = $('error-msg');
-  box.replaceChildren(el('strong', { text: 'Not saved. ' }), text);
-  box.hidden = false;
+  $('status-msg').replaceChildren();
+  $('error-msg').replaceChildren(el('strong', { text: 'Not saved. ' }), text);
 }
 function showLookupError(text) {
-  $('status-msg').hidden = true;
-  const box = $('error-msg');
-  box.replaceChildren(el('strong', { text: 'Item not shown. ' }), text);
-  box.hidden = false;
+  $('status-msg').replaceChildren();
+  $('error-msg').replaceChildren(el('strong', { text: 'Item not shown. ' }), text);
 }
-function clearMessages() { $('status-msg').hidden = true; $('error-msg').hidden = true; }
+function clearMessages() { $('status-msg').replaceChildren(); $('error-msg').replaceChildren(); }
+
+// Mark a field as invalid and link it to the error text (WCAG 3.3.1 / 1.3.1).
+function markInvalid(field, hintId) {
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', hintId ? `${hintId} error-msg` : 'error-msg');
+}
+function markValid(field, hintId) {
+  field.removeAttribute('aria-invalid');
+  if (hintId) field.setAttribute('aria-describedby', hintId); else field.removeAttribute('aria-describedby');
+}
 
 // ---- API calls ----------------------------------------------------------------------
 async function api(path, options = {}) {
@@ -101,13 +107,13 @@ async function lookUp(itemKey, { focusResults = true } = {}) {
   const input = $('item-key');
   const value = itemKey.trim();
   if (!value || !ITEM_KEY_PATTERN.test(value)) {
-    input.setAttribute('aria-invalid', 'true');
+    markInvalid(input, 'item-key-hint');
     showLookupError(value ? 'The Production Item ID can only contain letters, numbers and hyphens (for example PI3-201-01).'
                           : 'Enter a Production Item ID or scan the item barcode.');
     input.focus();
     return false;
   }
-  input.removeAttribute('aria-invalid');
+  markValid(input, 'item-key-hint');
   const btn = $('lookup-btn');
   btn.disabled = true;
   try {
@@ -121,7 +127,8 @@ async function lookUp(itemKey, { focusResults = true } = {}) {
   } catch (err) {
     state.view = null;
     $('results').hidden = true;
-    input.setAttribute('aria-invalid', 'true');
+    document.title = 'PPM Item Tracker';
+    markInvalid(input, 'item-key-hint');
     showLookupError(err.message);
     input.focus();
     return false;
@@ -134,6 +141,8 @@ async function lookUp(itemKey, { focusResults = true } = {}) {
 function render() {
   const v = state.view;
   const it = v.item;
+  // Page title says which item is shown (WCAG 2.4.2 Page Titled)
+  document.title = `${it.barcode} – PPM Item Tracker`;
 
   // Item details (database fields + derived fields)
   const rows = [
@@ -155,7 +164,7 @@ function render() {
     const isCurrent = s.routing_step_id === currentId;
     return el('tr', { class: isCurrent ? 'is-current' : null, 'aria-current': isCurrent ? 'step' : null },
       el('td', { text: String(s.sequence_no) }),
-      el('td', {}, `${s.operation_id} – ${s.operation_name}`, isCurrent ? el('span', { class: 'current-tag', text: '← current step' }) : null),
+      el('td', {}, `${s.operation_id} – ${s.operation_name}`, isCurrent ? el('span', { class: 'current-tag' }, el('span', { 'aria-hidden': 'true', text: '← ' }), 'current step') : null),
       el('td', { text: s.requires_inspection ? 'Yes' : 'No' }),
       el('td', {}, badge(s.status)),
     );
@@ -233,12 +242,12 @@ function renderWorkPanel() {
 // ---- Transactions ---------------------------------------------------------------------
 function checkEmployee(select) {
   if (!select.value) {
-    select.setAttribute('aria-invalid', 'true');
+    markInvalid(select);
     showError('Select the employee who is doing the work.');
     select.focus();
     return false;
   }
-  select.removeAttribute('aria-invalid');
+  markValid(select);
   try { localStorage.setItem('ppm-employee', select.value); } catch { /* storage unavailable */ }
   return true;
 }
@@ -256,6 +265,9 @@ async function start(routingStepId, select) {
     // Re-read the item from the database so the screen shows what was actually saved.
     await lookUp(state.itemKey, { focusResults: false });
     showSuccess(`${data.message} Activity #${data.activity.activity_id} recorded at ${time(data.activity.start_time)}.${data.orderStatusChanged ? ' Production order is now In Progress.' : ''}`);
+    // The Start button was replaced, so move focus to the confirmation instead of
+    // losing it to the top of the page (WCAG 2.4.3 Focus Order).
+    $('status-msg').focus();
   } catch (err) {
     showError(err.message);
     btn.disabled = false;
@@ -274,6 +286,7 @@ async function finish(activityId, select) {
     });
     await lookUp(state.itemKey, { focusResults: false });
     showSuccess(`${data.message} Finished at ${time(data.activity.end_time)}.`);
+    $('status-msg').focus();
   } catch (err) {
     showError(err.message);
     btn.disabled = false;
