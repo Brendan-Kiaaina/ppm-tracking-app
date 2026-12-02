@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PPM Item Tracker</title>
+  <meta name="description" content="Pacific Precision Manufacturing shop-floor production item tracking">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%231f4e79%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#lookup-heading">Skip to item lookup</a>
+
+  <header class="app-header">
+    <div class="wrap">
+      <p class="brand">Pacific Precision Manufacturing</p>
+      <h1>PPM Item Tracker</h1>
+      <p class="tagline">Look up a production item, see where it is, and record the start and finish of operations.</p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- Screen 1: Item lookup -->
+    <section class="card" aria-labelledby="lookup-heading">
+      <h2 id="lookup-heading" tabindex="-1">1. Identify the item</h2>
+      <form id="lookup-form" class="lookup" novalidate>
+        <div class="field">
+          <label for="item-key">Production Item ID or barcode</label>
+          <input id="item-key" name="itemKey" type="text" inputmode="text" autocomplete="off"
+                 spellcheck="false" maxlength="40" aria-describedby="item-key-hint" required>
+          <p id="item-key-hint" class="hint">Scan the item label or type it, for example <span class="mono">PI3-201-01</span> or <span class="mono">1</span>.</p>
+        </div>
+        <button type="submit" class="btn btn-primary" id="lookup-btn">Look up item</button>
+      </form>
+    </section>
+
+    <!-- Confirmation and error messages (announced to screen readers) -->
+    <div id="status-msg" class="msg msg-success" role="status" aria-live="polite" hidden></div>
+    <div id="error-msg" class="msg msg-error" role="alert" hidden></div>
+
+    <div id="results" hidden>
+      <div class="grid">
+        <!-- Screen 2: Item details and current status -->
+        <section class="card" aria-labelledby="details-heading">
+          <h2 id="details-heading" tabindex="-1">2. Item details</h2>
+          <dl class="details" id="item-details"></dl>
+        </section>
+
+        <!-- Screen 3: Record work (start / finish) -->
+        <section class="card" aria-labelledby="work-heading">
+          <h2 id="work-heading">3. Record work</h2>
+          <div id="work-panel"></div>
+        </section>
+      </div>
+
+      <!-- Operations (routing steps) with status -->
+      <section class="card" aria-labelledby="ops-heading">
+        <h2 id="ops-heading">Operations for this item</h2>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Routing operations in sequence with their current status</caption>
+            <thead>
+              <tr><th scope="col">Seq.</th><th scope="col">Operation</th><th scope="col">Inspection required</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody id="ops-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Activity history -->
+      <section class="card" aria-labelledby="history-heading">
+        <h2 id="history-heading">Activity history</h2>
+        <p id="history-empty" class="hint" hidden>No work has been recorded for this item yet.</p>
+        <div class="table-wrap">
+          <table class="data" id="history-table">
+            <caption class="sr-only">Recorded operation starts, finishes and inspection results, newest first</caption>
+            <thead>
+              <tr><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Operation</th><th scope="col">Attempt</th><th scope="col">Employee</th><th scope="col">Status</th><th scope="col">Inspection</th></tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="wrap">ISBA 3720 · PPM Project MVP · Data from the PPM PostgreSQL database (ppm schema)</div>
+  </footer>
+</body>
+</html>
